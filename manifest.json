@@ -1,0 +1,17 @@
+{
+  "name": "WM FIT — Treino e Evolução",
+  "short_name": "WM FIT",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#100d17",
+  "theme_color": "#171022",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
