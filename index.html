@@ -21,7 +21,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 header.top{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 16px}
 .brand{font-weight:900;font-size:24px;letter-spacing:2px;line-height:1}.brand span{background:linear-gradient(90deg,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand small{display:block;font-size:10px;letter-spacing:2.5px;color:var(--mu);font-weight:600;margin-top:5px}
-.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;color:var(--mu)}
+.iconbtn{position:relative;width:42px;height:42px;border-radius:14px;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;color:var(--mu)}
 h1{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}h2{font-size:18px;margin:0 0 12px;letter-spacing:-.2px}h3{font-size:14px;margin:0 0 8px}
 p{color:var(--mu);margin:4px 0 12px}.muted{color:var(--mu)}.sm{font-size:12px}.cap{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu);font-weight:700}
 .card{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px;backdrop-filter:blur(8px)}
@@ -52,6 +52,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#a
 .hero .bar{background:rgba(0,0,0,.25)}.hero .bar i{background:#fff}
 .stat{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.1}.stat small{font-size:12px;color:var(--mu);font-weight:600}
 .tile{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px}.tile .cap{margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.sdot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);display:none}.sdot.ok{display:block;background:var(--ok)}.sdot.sync{display:block;background:var(--p2);animation:pls 1s ease-in-out infinite}.sdot.err{display:block;background:var(--er)}.sdot.off{display:block;background:var(--wa)}@keyframes pls{50%{opacity:.3}}
 .up{color:var(--ok)}.down{color:var(--er)}.warn{color:var(--wa)}
 .week{display:flex;gap:8px;justify-content:space-between}.wd{flex:1;text-align:center;padding:9px 0;border-radius:14px;background:var(--s1);border:1px solid var(--line);color:var(--mu);font-size:11px}.wd b{display:grid;place-items:center;height:22px;font-size:15px;color:var(--tx);margin-top:3px}
 .wd.ok{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4)}.wd.ok b{color:var(--ok)}.wd.today{border-color:var(--p2);box-shadow:0 0 0 2px rgba(167,139,250,.25)}.wd.miss b{color:var(--er);opacity:.7}
@@ -219,7 +220,7 @@ mk('Panturrilha sentada',2,'12–15','Panturrilhas','panturrilha sentada execuca
 
 /* ========== state ========== */
 const KEY='wmfit_v2',OLD='wmfit_v1';
-const freshState=()=>({v:2,name:'',plan:defaultPlan(),sessions:{},cardio:[],foods:{},goals:{kcal:2200,p:170,c:235,f:65},measures:[],settings:{auto:true,sound:true,vib:true}});
+const freshState=()=>({v:2,name:'',plan:defaultPlan(),sessions:{},cardio:[],foods:{},goals:{kcal:2200,p:170,c:235,f:65},measures:[],settings:{auto:true,sound:true,vib:true},mt:0,delPh:[]});
 function migrate(o){
   const s=freshState();
   (o.measures||[]).forEach(m=>s.measures.push(m));
@@ -233,7 +234,7 @@ function loadState(){
   return freshState();
 }
 let S=loadState(),PH=[],saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,150)}
+function save(){S.mt=Date.now();clearTimeout(saveT);saveT=setTimeout(saveNow,150);Sync.touch()}
 function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar — exporte um backup')}}
 window.addEventListener('pagehide',saveNow);
 
@@ -309,7 +310,7 @@ const delta=(v,unit,goodDown=false)=>{if(v===null||isNaN(v))return'';if(Math.abs
 /* ========== view state / router ========== */
 const view={tab:'home',day:todayIdx()??0,fd:dstr(),prog:'sem',metric:'weight',ctype:'Esteira',exSel:'',phf:'Todas'};
 const TABS=[['home','Início','home'],['workout','Treino','dumbbell'],['food','Dieta','food'],['cardio','Cardio','pulse'],['progress','Evolução','chart']];
-function drawNav(){$('#tabs').innerHTML=TABS.map(t=>`<button class="${view.tab===t[0]?'on':''}" onclick="showTab('${t[0]}')">${I(t[2],22)}${t[1]}</button>`).join('');$('#gearBtn').innerHTML=I('gear',20)}
+function drawNav(){$('#tabs').innerHTML=TABS.map(t=>`<button class="${view.tab===t[0]?'on':''}" onclick="showTab('${t[0]}')">${I(t[2],22)}${t[1]}</button>`).join('');$('#gearBtn').innerHTML=I('gear',20)+'<i class="sdot" id="gearDot"></i>';Sync.paint()}
 function showTab(id){view.tab=id;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+id));drawNav();render();window.scrollTo({top:0})}
 const R={home:()=>renderHome(),workout:()=>renderWorkout(),food:()=>renderFood(),cardio:()=>renderCardio(),progress:()=>renderProgress(),settings:()=>renderSettings()};
 function render(){R[view.tab]()}
@@ -514,9 +515,9 @@ function pgPhotos(){
 }
 function photoSheet(){sheet(`<h2>Nova foto</h2><div class="grid2"><div><label>Ângulo</label><select id="phL"><option>Frente</option><option>Lado</option><option>Costas</option></select></div><div><label>Data</label><input id="phD" type="date" value="${dstr()}"></div></div><label class="btn full gap" style="margin:14px 0 0">${I('camera',18)} Tirar foto / escolher da galeria<input type="file" accept="image/*" style="display:none" onchange="addPhoto(this)"></label><button class="btn sec full gap" onclick="closeSheet()">Cancelar</button>`)}
 function shrink(file,max=960){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=url})}
-async function addPhoto(inp){const f=inp.files[0];if(!f)return;try{const p={id:uid(),date:$('#phD').value||dstr(),label:$('#phL').value,img:await shrink(f)};await DB.put(p);PH.push(p);PH.sort((a,b)=>a.date.localeCompare(b.date));closeSheet();toast('Foto salva');if(view.tab==='progress')pgPhotos()}catch(e){toast('Não foi possível salvar a foto')}}
+async function addPhoto(inp){const f=inp.files[0];if(!f)return;try{const p={id:uid(),date:$('#phD').value||dstr(),label:$('#phL').value,img:await shrink(f)};await DB.put(p);PH.push(p);PH.sort((a,b)=>a.date.localeCompare(b.date));Sync.touch();closeSheet();toast('Foto salva');if(view.tab==='progress')pgPhotos()}catch(e){toast('Não foi possível salvar a foto')}}
 function viewPhoto(id){const p=PH.find(x=>x.id===id);if(!p)return;sheet(`<img class="full-img" src="${p.img}" alt=""><div class="row between gap"><div><b>${esc(p.label)}</b><div class="sm muted">${fmtDate(p.date,{day:'2-digit',month:'long',year:'numeric'})}</div></div><button class="btn danger sm" onclick="delPhoto('${id}')">${I('trash',16)} Excluir</button></div><button class="btn sec full gap" onclick="closeSheet()">Fechar</button>`)}
-function delPhoto(id){confirmBox('Excluir esta foto?',async()=>{await DB.del(id);PH=PH.filter(p=>p.id!==id);pgPhotos()},'Excluir')}
+function delPhoto(id){confirmBox('Excluir esta foto?',async()=>{await DB.del(id);PH=PH.filter(p=>p.id!==id);(S.delPh=S.delPh||[]).push(id);save();pgPhotos()},'Excluir')}
 
 function pgLoads(){
   const names=new Map();S.plan.forEach(d=>d.items.forEach(e=>names.set(lowname(e.name),e.name)));Object.values(S.sessions).forEach(s=>Object.values(s.ex).forEach(e=>names.set(lowname(e.name),e.name)));
@@ -537,20 +538,165 @@ function renderSettings(){
   <div class="switch"><span>Iniciar descanso ao concluir série</span><input type="checkbox" ${st.auto?'checked':''} onchange="S.settings.auto=this.checked;save()"></div>
   <div class="switch"><span>Som ao terminar</span><input type="checkbox" ${st.sound?'checked':''} onchange="S.settings.sound=this.checked;save();if(this.checked){unlockAudio();beep()}"></div>
   <div class="switch" style="border:0"><span>Vibração ao terminar</span><input type="checkbox" ${st.vib?'checked':''} onchange="S.settings.vib=this.checked;save();if(this.checked)vib([100])"></div></div>
-  <div class="card"><h2>Backup</h2><div class="notice">Não há conta nem sincronização. Se limpar os dados do navegador ou trocar de aparelho, os registros podem ser perdidos. Exporte um backup com frequência.</div>
+  ${Sync.card()}
+  <div class="card"><h2>Backup</h2><div class="notice">Sem a sincronização ligada, não há cópia na nuvem. Se limpar os dados do navegador ou trocar de aparelho, os registros podem ser perdidos. Exporte um backup com frequência.</div>
   <button class="btn full gap" onclick="exportData()">${I('down',18)} Exportar backup (com fotos)</button>
   <label>Restaurar backup</label><input type="file" accept="application/json" onchange="importData(this)"></div>
-  <div class="card"><h2>Zona de risco</h2><button class="btn ghost full" onclick="confirmBox('Restaurar a ficha original? Seus registros são mantidos.',()=>{S.plan=defaultPlan();save();toast('Ficha restaurada')},'Restaurar')">Restaurar ficha original</button><button class="btn danger full gap" onclick="confirmBox('Apagar TODOS os dados e fotos deste aparelho?',wipe,'Apagar tudo')">${I('trash',16)} Apagar todos os dados</button></div>
+  <div class="card"><h2>Zona de risco</h2><button class="btn ghost full" onclick="confirmBox('Restaurar a ficha original? Seus registros são mantidos.',()=>{S.plan=defaultPlan();save();toast('Ficha restaurada')},'Restaurar')">Restaurar ficha original</button><button class="btn danger full gap" onclick="confirmBox('Apagar os dados e fotos deste aparelho? (a cópia na nuvem não é apagada)',wipe,'Apagar tudo')">${I('trash',16)} Apagar todos os dados</button></div>
   <div class="card"><h2>Orientações de treino</h2><ul class="muted" style="padding-left:18px;margin:0"><li>Aquecimento progressivo antes do primeiro exercício pesado.</li><li>Amplitude confortável e técnica controlada.</li><li>Termine a maioria das séries com 1–3 repetições em reserva.</li><li>Aumente a carga ao atingir o topo da faixa de reps com boa execução.</li><li>Descanse 2–3 min nos compostos e 60–90 s nos isoladores.</li></ul></div>
   <p class="sm" style="text-align:center">WM FIT · v2 · não substitui orientação de profissional de educação física ou nutricionista.</p>`;
 }
 function exportData(){const b=new Blob([JSON.stringify({app:'wmfit',version:2,state:S,photos:PH})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wm-fit-backup-'+dstr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Backup exportado')}
-function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(o.state){S=Object.assign(freshState(),o.state);await DB.clear();PH=[];for(const p of(o.photos||[])){await DB.put(p);PH.push(p)}}else if(o.checks||o.measures){S=migrate(o)}else throw 0;saveNow();toast('Backup restaurado');render()}catch(e){toast('Arquivo de backup inválido')}};r.readAsText(f)}
-async function wipe(){localStorage.removeItem(KEY);localStorage.removeItem(OLD);try{await DB.clear()}catch(e){}S=freshState();PH=[];stopRest();toast('Dados apagados');showTab('home')}
+function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(o.state){S=Object.assign(freshState(),o.state);await DB.clear();PH=[];for(const p of(o.photos||[])){await DB.put(p);PH.push(p)}}else if(o.checks||o.measures){S=migrate(o)}else throw 0;saveNow();Sync.touch();toast('Backup restaurado');render()}catch(e){toast('Arquivo de backup inválido')}};r.readAsText(f)}
+async function wipe(){localStorage.removeItem(KEY);localStorage.removeItem(OLD);Sync.cfg.last=null;Sync.cfg.dirty=false;Sync.cfg.ph=[];Sync.persist();try{await DB.clear()}catch(e){}S=freshState();PH=[];stopRest();toast(Sync.on()?'Dados apagados neste aparelho — a nuvem será baixada de novo':'Dados apagados');showTab('home');Sync.run()}
 
 /* ========== init ========== */
-drawNav();render();
-DB.all().then(a=>{PH=(a||[]).sort((x,y)=>x.date.localeCompare(y.date));if(view.tab==='progress'&&view.prog==='fot')pgPhotos()}).catch(()=>{});
+/* ========== SYNC (Supabase) ========== */
+const SYNC_SQL=`-- WM FIT: tabelas de sincronização (rode uma vez no SQL Editor do Supabase)
+create table if not exists public.wmfit_backup (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.wmfit_photos (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id text not null,
+  date text,
+  label text,
+  img text not null,
+  primary key (user_id, id)
+);
+alter table public.wmfit_backup enable row level security;
+alter table public.wmfit_photos enable row level security;
+drop policy if exists "wmfit own backup" on public.wmfit_backup;
+drop policy if exists "wmfit own photos" on public.wmfit_photos;
+create policy "wmfit own backup" on public.wmfit_backup for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "wmfit own photos" on public.wmfit_photos for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+`;
+const nDone=s=>Object.values(s.ex||{}).reduce((t,e)=>t+e.sets.filter(x=>x.d).length,0);
+function pickSess(x,y){const a=nDone(x),b=nDone(y);if(a!==b)return a>b?x:y;return (x.fin||0)>=(y.fin||0)?x:y}
+function mergeState(a,b){
+  const aw=(a.mt||0)>=(b.mt||0),n=aw?a:b,o=aw?b:a,r=Object.assign(freshState(),o,n);
+  r.sessions=Object.assign({},o.sessions||{});
+  for(const k in (n.sessions||{})){const x=n.sessions[k],y=r.sessions[k];r.sessions[k]=y?pickSess(x,y):x}
+  const un=(x,y,f)=>{const m=new Map();[...(x||[]),...(y||[])].forEach(i=>{const k=f(i);if(!m.has(k))m.set(k,i)});return[...m.values()]};
+  r.cardio=un(a.cardio,b.cardio,x=>x.id||JSON.stringify(x));
+  r.measures=un(a.measures,b.measures,x=>JSON.stringify(x)).sort((p,q)=>String(p.date).localeCompare(String(q.date)));
+  r.foods={};new Set([...Object.keys(a.foods||{}),...Object.keys(b.foods||{})]).forEach(d=>{r.foods[d]=un((a.foods||{})[d],(b.foods||{})[d],x=>x.id||JSON.stringify(x))});
+  r.delPh=[...new Set([...(a.delPh||[]),...(b.delPh||[])])];
+  r.mt=Math.max(a.mt||0,b.mt||0);return r;
+}
+function adopt(n){S=n;saveNow();const ae=document.activeElement;if(!ae||!/INPUT|TEXTAREA|SELECT/.test(ae.tagName))render()}
+const Sync={
+  cfg:{},st:'off',msg:'',busy:false,again:false,timer:null,lastRun:0,
+  load(){try{this.cfg=JSON.parse(localStorage.getItem('wmfit_sync'))||{}}catch(e){this.cfg={}}this.st=this.on()?'idle':'off'},
+  persist(){try{localStorage.setItem('wmfit_sync',JSON.stringify(this.cfg))}catch(e){}},
+  on(){return !!(this.cfg.url&&this.cfg.key&&this.cfg.auth&&this.cfg.auth.refresh_token)},
+  touch(){if(!this.on())return;this.cfg.dirty=true;this.persist();clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),4000)},
+  async authCall(path,body){
+    const r=await fetch(this.cfg.url+'/auth/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:this.cfg.key},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||('Erro '+r.status));e.status=r.status;e.auth=true;throw e}
+    return j},
+  setAuth(j){this.cfg.auth={access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};this.persist()},
+  async token(){const a=this.cfg.auth;if(a.exp-60000>Date.now())return a.access_token;const j=await this.authCall('token?grant_type=refresh_token',{refresh_token:a.refresh_token});this.setAuth(j);return this.cfg.auth.access_token},
+  async api(path,o={}){
+    const go=async()=>fetch(this.cfg.url+'/rest/v1/'+path,{method:o.method||'GET',headers:Object.assign({apikey:this.cfg.key,Authorization:'Bearer '+await this.token(),'Content-Type':'application/json'},o.h||{}),body:o.body===undefined?undefined:(typeof o.body==='string'?o.body:JSON.stringify(o.body))});
+    let r=await go();if(r.status===401){this.cfg.auth.exp=0;r=await go()}
+    const t=await r.text();
+    if(!r.ok){let j={};try{j=JSON.parse(t)}catch(e){}const e=new Error(j.message||t||('Erro '+r.status));e.status=r.status;e.code=j.code;throw e}
+    return t?JSON.parse(t):null},
+  async connect(mode){
+    const url=$('#sy_url').value.trim().replace(/\/+$/,''),key=$('#sy_key').value.trim(),email=$('#sy_em').value.trim(),pw=$('#sy_pw').value;
+    if(!/^https:\/\/.+/.test(url)||!key||!email||pw.length<6){toast('Preencha URL, chave, e-mail e senha (mín. 6)');return}
+    this.cfg=Object.assign({},this.cfg,{url,key,email,auth:null});
+    try{
+      const j=await this.authCall(mode==='up'?'signup':'token?grant_type=password',{email,password:pw});
+      if(!j.access_token){this.persist();toast('Conta criada. Confirme o e-mail e toque em Entrar.');renderSettings();return}
+      this.setAuth(j);this.cfg.last=null;this.cfg.dirty=false;this.cfg.ph=[];this.persist();this.st='idle';toast('Conectado');renderSettings();this.run();
+    }catch(e){this.cfg.auth=null;this.persist();toast(e.auth?e.message:'Sem conexão com o Supabase')}
+  },
+  logout(){this.cfg.auth=null;this.cfg.last=null;this.cfg.dirty=false;this.persist();this.st='off';this.paint();renderSettings();toast('Desconectado')},
+  set(st,msg){this.st=st;this.msg=msg||'';this.paint();const e=$('#syncStat');if(e)e.innerHTML=this.label()},
+  paint(){const d=$('#gearDot');if(!d)return;let c='';if(this.on())c=this.st==='sync'?'sync':this.st==='err'?'err':this.st==='offline'?'off':'ok';else if(this.cfg.url)c='off';d.className='sdot '+c},
+  label(){
+    if(!this.on())return 'Desconectado';
+    if(this.st==='sync')return 'Sincronizando…';
+    if(this.st==='err')return '⚠ '+esc(this.msg);
+    if(this.st==='offline')return 'Sem internet — sincroniza quando voltar';
+    const t=this.cfg.at?new Date(this.cfg.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):null;
+    return (this.cfg.dirty?'Alterações pendentes':'✓ Tudo sincronizado')+(t?' · '+t:'')},
+  async run(){
+    if(!this.on())return;if(this.busy){this.again=true;return}
+    if(!navigator.onLine){this.set('offline');return}
+    clearTimeout(this.timer);this.busy=true;this.lastRun=Date.now();this.set('sync');
+    try{await this.cycle();this.cfg.at=Date.now();this.persist();this.set('idle')}
+    catch(e){this.fail(e)}
+    finally{this.busy=false;if(this.again){this.again=false;setTimeout(()=>this.run(),400)}}
+  },
+  fail(e){
+    if(e.auth&&(e.status===400||e.status===401||e.status===403)){this.cfg.auth=null;this.persist();this.set('off');renderSettings();toast('Sessão expirada — entre de novo nos Ajustes');return}
+    let m=e.message;
+    if(e.name==='TypeError')m='Sem conexão com o Supabase';
+    else if(e.status===404||e.code==='PGRST205'||e.code==='42P01')m='Tabelas não encontradas. Rode o SQL de configuração.';
+    this.set('err',m)},
+  async insert(){
+    const now=new Date().toISOString(),ver=S.mt,raw=JSON.stringify({data:S,updated_at:now});
+    const rows=await this.api('wmfit_backup',{method:'POST',h:{Prefer:'return=representation,resolution=ignore-duplicates'},body:raw});
+    if(rows&&rows[0]){this.cfg.last=rows[0].updated_at;if(S.mt===ver)this.cfg.dirty=false;this.persist();return true}return false},
+  async update(){
+    const now=new Date().toISOString(),ver=S.mt,raw=JSON.stringify({data:S,updated_at:now});
+    const rows=await this.api('wmfit_backup?updated_at=eq.'+encodeURIComponent(this.cfg.last),{method:'PATCH',h:{Prefer:'return=representation'},body:raw});
+    if(rows&&rows[0]){this.cfg.last=rows[0].updated_at;if(S.mt===ver)this.cfg.dirty=false;this.persist();return true}return false},
+  async cycle(){
+    for(let i=0;i<4;i++){
+      const rows=await this.api('wmfit_backup?select=data,updated_at'),rem=rows&&rows[0];
+      if(!rem){if(await this.insert())break;continue}
+      if(rem.updated_at===this.cfg.last){if(this.cfg.dirty){if(await this.update())break;continue}break}
+      const merge=!!this.cfg.dirty||!this.cfg.last;
+      adopt(merge?mergeState(S,rem.data):Object.assign(freshState(),rem.data));
+      this.cfg.last=rem.updated_at;
+      if(merge){this.cfg.dirty=true;if(await this.update())break;continue}
+      this.cfg.dirty=false;this.persist();break;
+    }
+    await this.photos();
+  },
+  async photos(){
+    const rem=(await this.api('wmfit_photos?select=id'))||[],rid=new Set(rem.map(x=>x.id)),known=new Set(this.cfg.ph||[]);let changed=false;
+    for(const id of (S.delPh||[])){if(rid.has(id)){await this.api('wmfit_photos?id=eq.'+encodeURIComponent(id),{method:'DELETE'});rid.delete(id)}}
+    if((S.delPh||[]).length){S.delPh=[];saveNow()}
+    for(const p of [...PH]){
+      if(rid.has(p.id))continue;
+      if(known.has(p.id)){await DB.del(p.id);PH=PH.filter(x=>x.id!==p.id);changed=true}
+      else{await this.api('wmfit_photos',{method:'POST',h:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:{id:p.id,date:p.date,label:p.label,img:p.img}});rid.add(p.id)}
+    }
+    const have=new Set(PH.map(p=>p.id));
+    for(const id of rid){if(have.has(id))continue;const r=await this.api('wmfit_photos?select=id,date,label,img&id=eq.'+encodeURIComponent(id));if(r&&r[0]){await DB.put(r[0]);PH.push(r[0]);changed=true}}
+    PH.sort((a,b)=>a.date.localeCompare(b.date));this.cfg.ph=[...rid];this.persist();
+    if(changed&&view.tab==='progress'&&view.prog==='fot')pgPhotos();
+  },
+  copySQL(){const t=$('#sy_sql');try{navigator.clipboard.writeText(SYNC_SQL).then(()=>toast('SQL copiado'),()=>{t.select();toast('Selecione e copie')})}catch(e){t.select();toast('Selecione e copie')}},
+  card(){
+    if(window.__NOSYNC)return`<div class="card"><h2>Sincronização</h2><div class="notice">Disponível no app instalado (pacote .zip). Nesta pré-visualização a conexão com o Supabase fica bloqueada.</div></div>`;
+    const c=this.cfg;
+    if(this.on())return`<div class="card"><h2>Sincronização</h2><div class="row"><div class="grow"><b>${esc(c.email||'')}</b><div class="sm muted" id="syncStat">${this.label()}</div></div></div><div class="grid2 gap"><button class="btn" onclick="Sync.run()">Sincronizar agora</button><button class="btn ghost" onclick="Sync.logout()">Sair</button></div><p class="sm" style="margin-bottom:0">Envia sozinho poucos segundos depois de cada registro, ao abrir o app e ao voltar para ele.</p></div>`;
+    return`<div class="card"><h2>Sincronização (Supabase)</h2><p>Guarda uma cópia na nuvem e deixa celular e computador iguais.</p>
+    <details><summary class="chip" style="cursor:pointer">Passo a passo (uma vez só)</summary><ol class="sm muted" style="padding-left:18px;line-height:1.7">
+    <li>Crie um projeto grátis em supabase.com.</li><li>Abra <b>SQL Editor</b>, cole o SQL abaixo e toque em Run.</li>
+    <li>Em <b>Authentication → Providers → Email</b>, desligue "Confirm email".</li><li>Em <b>Project Settings → API</b>, copie a Project URL e a chave anon public.</li><li>Cole abaixo, crie sua conta e pronto.</li></ol>
+    <textarea id="sy_sql" readonly style="width:100%;height:90px;background:rgba(0,0,0,.35);color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;font:11px monospace">${esc(SYNC_SQL)}</textarea><button class="btn sec sm gap" onclick="Sync.copySQL()">Copiar SQL</button></details>
+    <label>Project URL</label><input id="sy_url" value="${esc(c.url||'')}" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocomplete="off">
+    <label>Chave anon public</label><input id="sy_key" value="${esc(c.key||'')}" placeholder="eyJ..." autocapitalize="off" autocomplete="off">
+    <div class="grid2"><div><label>E-mail</label><input id="sy_em" type="email" value="${esc(c.email||'')}" autocomplete="email"></div><div><label>Senha</label><input id="sy_pw" type="password" autocomplete="current-password"></div></div>
+    <div class="grid2 gap"><button class="btn" onclick="Sync.connect('in')">Entrar</button><button class="btn sec" onclick="Sync.connect('up')">Criar conta</button></div></div>`}
+};
+document.addEventListener('visibilitychange',()=>{if(!Sync.on())return;if(document.visibilityState==='visible'){if(Date.now()-Sync.lastRun>20000)Sync.run()}else if(Sync.cfg.dirty)Sync.run()});
+addEventListener('online',()=>Sync.run());
+
+Sync.load();drawNav();render();
+DB.all().then(a=>{PH=(a||[]).sort((x,y)=>x.date.localeCompare(y.date));if(view.tab==='progress'&&view.prog==='fot')pgPhotos()}).catch(()=>{}).then(()=>Sync.run());
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 /* abertura animada */
